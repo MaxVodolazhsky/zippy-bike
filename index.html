@@ -1,0 +1,1758 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>ZippyBike — аренда электровелосипедов</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: {
+      fontFamily: { sans: ['"Golos Text"','system-ui','sans-serif'], mono: ['"JetBrains Mono"','ui-monospace','monospace'] },
+      colors: { brand: { 50:'#fff3ec',100:'#ffe3d3',200:'#ffc5a6',300:'#ff9f6b',400:'#ff7838',500:'#ff5a14',600:'#ff4c00',700:'#cc3d00',800:'#a13404',900:'#822c08' } }
+    } } };
+  </script>
+  <style>
+/* ZippyBike Telegram Mini App — base styles (adapted from the prototype). */
+:root {
+  --bg: #f8f8f7;
+  --bg-2: #f1f1ef;
+  --card: #ffffff;
+  --border: #e4e4e1;
+  --border-strong: #cfcfca;
+  --text: #141412;
+  --text-2: #6c6c66;
+  --text-3: #9b9b94;
+  --accent: #ff4c00;
+  --accent-2: #e64400;
+  --accent-tint: #fff3ec;
+
+  --status-booking: #2563eb; --status-booking-bg: #eff5ff;
+  --status-rent: #16a34a;    --status-rent-bg: #ecfdf5;
+  --status-repair: #ea580c;  --status-repair-bg: #fff7ed;
+  --status-cancel: #dc2626;  --status-cancel-bg: #fef2f2;
+  --status-neutral: #6c6c66; --status-neutral-bg: #f1f1ef;
+  --status-yellow: #b45309;  --status-yellow-bg: #fef9c3;
+  --status-purple: #7c3aed;  --status-purple-bg: #f5f3ff;
+}
+html[data-theme="dark"] {
+  --bg: #0c0c0b;
+  --bg-2: #18181a;
+  --card: #1c1c1e;
+  --border: #2a2a2c;
+  --border-strong: #3a3a3c;
+  --text: #f5f5f3;
+  --text-2: #a1a1a1;
+  --text-3: #7a7a7a;
+  --accent: #ff7a45;
+  --accent-2: #ff4c00;
+  --accent-tint: #2e1a0d;
+
+  --status-booking: #608bfa; --status-booking-bg: #1a2238;
+  --status-rent: #22c55e;    --status-rent-bg: #0e2418;
+  --status-repair: #fb923c;  --status-repair-bg: #2a1a0d;
+  --status-cancel: #f87171;  --status-cancel-bg: #2a1010;
+  --status-neutral: #a1a1a1; --status-neutral-bg: #232325;
+  --status-yellow: #facc15;  --status-yellow-bg: #2a2410;
+  --status-purple: #a78bfa;  --status-purple-bg: #20162e;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body, #root { height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Golos Text", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior-y: none;
+}
+
+.tnum { font-variant-numeric: tabular-nums; }
+.font-mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+
+.scroll-thin::-webkit-scrollbar { width: 8px; height: 8px; }
+.scroll-thin::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+.scroll-thin::-webkit-scrollbar-track { background: transparent; }
+
+@keyframes appear { from { opacity:0; transform: translateY(4px) } to { opacity:1; transform:none } }
+.appear { animation: appear .25s ease-out both; }
+@keyframes slideUp { from { opacity:0; transform: translateY(20px) } to { opacity:1; transform:none } }
+.slide-up { animation: slideUp .3s ease-out both; }
+@keyframes toastIn { from { opacity:0; transform: translateY(-12px) scale(.96) } to { opacity:1; transform:none } }
+.toast-in { animation: toastIn .25s cubic-bezier(.2,.7,.3,1.2) both; }
+
+.btn-primary {
+  background: var(--accent); color: #fff; font-weight: 600;
+  border-radius: 10px; padding: 12px 16px;
+  transition: background .15s ease, transform .05s ease;
+}
+.btn-primary:hover { background: var(--accent-2); }
+.btn-primary:active { transform: translateY(1px); }
+.btn-primary:disabled { background: var(--border-strong); color: var(--text-3); cursor: not-allowed; }
+
+.btn-ghost {
+  background: transparent; color: var(--text); font-weight: 500;
+  border-radius: 10px; padding: 10px 14px; border: 1px solid var(--border-strong);
+}
+.btn-ghost:hover { background: var(--bg-2); }
+.btn-danger { color: #dc2626; border-color: #fecaca; }
+html[data-theme="dark"] .btn-danger { color: #f87171; border-color: #5a2424; }
+
+.input {
+  width: 100%; background: var(--card); color: var(--text);
+  border: 1px solid var(--border-strong); border-radius: 10px; padding: 11px 14px;
+  font: inherit; transition: border-color .15s ease, box-shadow .15s ease;
+}
+.input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-tint); }
+.input::placeholder { color: var(--text-3); }
+.input-sm { padding: 7px 10px; font-size: 13px; border-radius: 8px; }
+
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; }
+.card-row { border-bottom: 1px solid var(--border); }
+.card-row:last-child { border-bottom: 0; }
+
+.seg { display: inline-flex; padding: 3px; background: var(--bg-2); border-radius: 10px; border: 1px solid var(--border); }
+.seg button { padding: 6px 14px; border-radius: 8px; font-size: 13px; font-weight: 500; color: var(--text-2); transition: background .15s, color .15s; }
+.seg button[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+.pill-dot { width: 6px; height: 6px; border-radius: 50%; display:inline-block; }
+
+.avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--accent-tint); color: var(--accent); display: inline-flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12px; }
+
+.ph-bike {
+  background: repeating-linear-gradient(135deg, rgba(0,0,0,.04) 0 8px, transparent 8px 16px), var(--bg-2);
+  border: 1px dashed var(--border-strong);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-3); font: 500 11px/1.2 "JetBrains Mono", ui-monospace, monospace;
+  letter-spacing: .05em; text-transform: uppercase; border-radius: 12px;
+}
+html[data-theme="dark"] .ph-bike { background: repeating-linear-gradient(135deg, rgba(255,255,255,.04) 0 8px, transparent 8px 16px), var(--bg-2); }
+
+.modal-bg { background: rgba(20,20,18,.4); backdrop-filter: blur(2px); }
+html[data-theme="dark"] .modal-bg { background: rgba(0,0,0,.6); }
+
+.map-wrap { background: var(--bg-2); position: relative; overflow: hidden; }
+html[data-theme="dark"] .map-wrap { filter: brightness(.8) contrast(.9); }
+
+/* TMA: respect Telegram safe areas at the very bottom */
+.tma-safe-bottom { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+
+  </style>
+</head>
+<body class="font-sans">
+  <div id="root"></div>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script type="text/babel" data-presets="react">
+/* ===== data ===== */
+
+// Mock data for ZippyBike prototype
+// Exposed as window.DATA
+
+(function () {
+  const warehouses = [
+    {
+      id: "w1",
+      city: "Нижний Новгород",
+      title: "Пункт «Кузнечихинский»",
+      address: "ул. Кузнечихинская, 64",
+      schedule: "Пн–Пт 09:00–19:00",
+      phone: "+7 (996) 563-41-09",
+      manager: "Иван Лебедев",
+      bikesCount: 14,
+      tariffs: ["t1", "t2", "t3"],
+      mapPos: { x: 0.35, y: 0.55 },
+    },
+    {
+      id: "w2",
+      city: "Нижний Новгород",
+      title: "Пункт «Подводников»",
+      address: "ул. Подводников, 31",
+      schedule: "Пн–Пт 09:00–19:00",
+      phone: "+7 (996) 563-41-09",
+      manager: "Олег Сорокин",
+      bikesCount: 9,
+      tariffs: ["t1", "t2", "t3"],
+      mapPos: { x: 0.62, y: 0.78 },
+    },
+    {
+      id: "w3",
+      city: "Казань",
+      title: "Пункт «Вахитовский»",
+      address: "ул. Профсоюзная, 18",
+      schedule: "Пн–Пт 09:00–19:00",
+      phone: "+7 (843) 200-77-88",
+      manager: "Айдар Гимаев",
+      bikesCount: 11,
+      tariffs: ["t4", "t5", "t6"],
+      mapPos: { x: 0.52, y: 0.42 },
+    },
+  ];
+
+  const models = [
+    { id: "m1", brand: "Zippy",    name: "Z1",        specs: "до 70 км · 2 АКБ 20Ач", color: "Чёрный", price: 4000 },
+    { id: "m2", brand: "Zippy",    name: "Z2",        specs: "до 90 км · 1 АКБ 40Ач", color: "Чёрный", price: 4000 },
+    { id: "m3", brand: "Liming",   name: "V8",        specs: "до 80 км · 2 АКБ 23Ач", color: "Серый",  price: 4000 },
+    { id: "m4", brand: "Makaolin", name: "H8",        specs: "до 75 км · 2 АКБ 20Ач", color: "Белый",  price: 4000 },
+    { id: "m5", brand: "Liming",   name: "V6",        specs: "до 60 км · 1 АКБ 30Ач", color: "Синий",  price: 3600 },
+    { id: "m6", brand: "Makaolin", name: "H6",        specs: "до 55 км · 1 АКБ 20Ач", color: "Хаки",   price: 3200 },
+  ];
+
+  // Bike statuses
+  // rent, rent_done, repair, build, parking, sale, booking, replacement, sold, written_off, stolen
+  const bikes = [
+    { id: "b1",  serial: "001", vin: "ZB00001AA", model: "m1", warehouse: "w1", iot: "SL-118822", plate: "—", mileage: 312, dateIn: "2025-04-12", status: "rent",        client: "c2" },
+    { id: "b2",  serial: "002", vin: "ZB00002AA", model: "m2", warehouse: "w1", iot: "SL-118823", plate: "1234АА", mileage: 1120, dateIn: "2024-11-03", status: "rent",     client: "c4" },
+    { id: "b3",  serial: "003", vin: "ZB00003AA", model: "m3", warehouse: "w1", iot: "SL-118824", plate: "—", mileage: 880, dateIn: "2024-09-14", status: "repair" },
+    { id: "b4",  serial: "004", vin: "ZB00004AA", model: "m4", warehouse: "w1", iot: "SL-118825", plate: "5566ББ", mileage: 540, dateIn: "2025-02-20", status: "booking",    client: "c1" },
+    { id: "b5",  serial: "005", vin: "ZB00005AA", model: "m2", warehouse: "w2", iot: "SL-118826", plate: "—", mileage: 90,  dateIn: "2025-05-01", status: "parking" },
+    { id: "b6",  serial: "006", vin: "ZB00006AA", model: "m5", warehouse: "w2", iot: "SL-118827", plate: "7788ВВ", mileage: 1980, dateIn: "2024-06-04", status: "rent",     client: "c6" },
+    { id: "b7",  serial: "007", vin: "ZB00007AA", model: "m6", warehouse: "w2", iot: "SL-118828", plate: "—", mileage: 0,   dateIn: "2025-05-22", status: "build" },
+    { id: "b8",  serial: "008", vin: "ZB00008AA", model: "m1", warehouse: "w3", iot: "SL-118829", plate: "—", mileage: 410, dateIn: "2025-03-11", status: "rent_done" },
+    { id: "b9",  serial: "009", vin: "ZB00009AA", model: "m3", warehouse: "w3", iot: "SL-118830", plate: "9911ГГ", mileage: 60,  dateIn: "2025-05-10", status: "parking" },
+    { id: "b10", serial: "010", vin: "ZB00010AA", model: "m4", warehouse: "w3", iot: "SL-118831", plate: "—", mileage: 2210, dateIn: "2024-05-19", status: "sale" },
+    { id: "b11", serial: "011", vin: "ZB00011AA", model: "m2", warehouse: "w3", iot: "SL-118832", plate: "—", mileage: 770, dateIn: "2024-12-05", status: "replacement" },
+    { id: "b12", serial: "012", vin: "ZB00012AA", model: "m5", warehouse: "w1", iot: "SL-118833", plate: "—", mileage: 3340, dateIn: "2023-09-01", status: "written_off" },
+  ];
+
+  const clients = [
+    { id: "c1", name: "Дмитрий Кравцов",   phone: "+7 (920) 044-12-08", email: "d.kravtsov@mail.ru", city: "Нижний Новгород", status: "Бронь",       blacklist: false, dob: "1992-03-14", passport: "2218 304128",  issued: "2012-04-01", issuer: "ОУФМС по Нижегородской обл.", reg: "г. Нижний Новгород, ул. Минина, 17 кв. 14", citizenship: "РФ", tariff: "t2" },
+    { id: "c2", name: "Алина Гусева",      phone: "+7 (910) 718-22-91", email: "alina.gus@ya.ru",   city: "Нижний Новгород", status: "В аренде",    blacklist: false, dob: "1995-08-09", passport: "2219 511002",  issued: "2015-09-22", issuer: "ОУФМС по Нижегородской обл.", reg: "г. Нижний Новгород, пр. Гагарина, 50 кв. 88", citizenship: "РФ", tariff: "t3" },
+    { id: "c3", name: "Михаил Соловьёв",   phone: "+7 (903) 200-44-19", email: "msolov@gmail.com",  city: "Нижний Новгород", status: "Новая заявка", blacklist: false, dob: "1988-11-30", passport: "2210 401199",  issued: "2008-12-15", issuer: "ОУФМС по Нижегородской обл.", reg: "г. Нижний Новгород, ул. Белинского, 9 кв. 3",  citizenship: "РФ", tariff: "t1" },
+    { id: "c4", name: "Артур Каримов",     phone: "+7 (917) 392-08-44", email: "artur.k@list.ru",   city: "Казань",          status: "В аренде",    blacklist: false, dob: "1991-02-17", passport: "9215 728310",  issued: "2011-03-04", issuer: "ОУФМС по РТ",                  reg: "г. Казань, ул. Декабристов, 88 кв. 42",       citizenship: "РФ", tariff: "t5" },
+    { id: "c5", name: "Елена Перова",      phone: "+7 (965) 008-19-23", email: "perova_e@bk.ru",    city: "Нижний Новгород", status: "Закрыта",     blacklist: false, dob: "1986-06-12", passport: "2207 290011",  issued: "2007-07-18", issuer: "ОУФМС по Нижегородской обл.", reg: "г. Нижний Новгород, ул. Бекетова, 22",        citizenship: "РФ", tariff: "t2" },
+    { id: "c6", name: "Рустам Ишмуратов",  phone: "+7 (987) 444-00-72", email: "rishm@inbox.ru",    city: "Казань",          status: "В аренде",    blacklist: false, dob: "1998-04-21", passport: "9220 612305",  issued: "2018-05-04", issuer: "ОУФМС по РТ",                  reg: "г. Казань, ул. Островского, 14 кв. 7",        citizenship: "РФ", tariff: "t6" },
+    { id: "c7", name: "Андрей Литвинов",   phone: "+7 (953) 117-50-30", email: "litvin.a@ya.ru",    city: "Нижний Новгород", status: "Отмена",      blacklist: true,  dob: "1984-01-05", passport: "2204 117205",  issued: "2004-02-10", issuer: "ОУФМС по Нижегородской обл.", reg: "г. Нижний Новгород, ул. Ванеева, 100 кв. 12", citizenship: "РФ", tariff: "t1" },
+    { id: "c8", name: "Ольга Степаненко",  phone: "+7 (915) 661-30-88", email: "olstep@mail.ru",    city: "Нижний Новгород", status: "Новая заявка", blacklist: false, dob: "1997-10-02", passport: "2222 901744",  issued: "2017-10-30", issuer: "ОУФМС по Нижегородской обл.", reg: "г. Нижний Новгород, ул. Ковалихинская, 8",   citizenship: "РФ", tariff: "t3" },
+    { id: "c9", name: "Жанболат Сарсенов", phone: "+7 (777) 503-22-19", email: "j.sars@gmail.com",  city: "Казань",          status: "В работе",    blacklist: false, dob: "1990-12-08", passport: "N12345678",     issued: "—",         issuer: "—",                            reg: "г. Казань, ул. Чистопольская, 17",            citizenship: "Не РФ (Казахстан)", visa: "RUS-VS-554912", patent: "ПТ-882210", tariff: "t4" },
+    { id: "c10", name: "Сергей Бородин",    phone: "+7 (951) 230-44-09", email: "borodin@mail.ru",   city: "Нижний Новгород", status: "Закрыта",     blacklist: false, dob: "1979-07-23", passport: "2202 308815",  issued: "1999-08-12", issuer: "ОУФМС по Нижегородской обл.", reg: "г. Нижний Новгород, ул. Тверская, 5 кв. 19", citizenship: "РФ", tariff: "t2" },
+  ];
+
+  // Apps / Заявки
+  // Status: new, in_work, booking, cancelled, closed
+  const apps = [
+    { id: "a1", number: "З-0241",  client: "c1", model: "m4", warehouse: "w1", tariff: "t2", status: "booking",  startDate: "2026-05-26", createdAt: "2026-05-24 11:32", amount: 7500,  paymentMethod: "СБП",    paid: true,  manager: "Иван Л."   },
+    { id: "a2", number: "З-0240",  client: "c2", model: "m2", warehouse: "w1", tariff: "t3", status: "in_work",  startDate: "2026-05-20", createdAt: "2026-05-19 09:14", amount: 14000, paymentMethod: "Карта",  paid: true,  manager: "Иван Л."   },
+    { id: "a3", number: "З-0239",  client: "c3", model: "m1", warehouse: "w1", tariff: "t1", status: "new",       startDate: "2026-05-27", createdAt: "2026-05-25 14:50", amount: 4000,  paymentMethod: "—",       paid: false, manager: "—"          },
+    { id: "a4", number: "З-0238",  client: "c4", model: "m2", warehouse: "w3", tariff: "t5", status: "in_work",   startDate: "2026-05-15", createdAt: "2026-05-14 10:02", amount: 7900,  paymentMethod: "СБП",    paid: true,  manager: "Айдар Г."   },
+    { id: "a5", number: "З-0237",  client: "c5", model: "m3", warehouse: "w1", tariff: "t2", status: "closed",    startDate: "2026-04-12", createdAt: "2026-04-10 18:31", amount: 7500,  paymentMethod: "Карта",  paid: true,  manager: "Олег С."    },
+    { id: "a6", number: "З-0236",  client: "c6", model: "m5", warehouse: "w2", tariff: "t6", status: "in_work",   startDate: "2026-05-18", createdAt: "2026-05-17 12:11", amount: 14500, paymentMethod: "Налично", paid: true, manager: "Олег С."    },
+    { id: "a7", number: "З-0235",  client: "c7", model: "m1", warehouse: "w1", tariff: "t1", status: "cancelled", startDate: "2026-05-22", createdAt: "2026-05-21 17:00", amount: 4000,  paymentMethod: "—",       paid: false, manager: "Иван Л."    },
+    { id: "a8", number: "З-0234",  client: "c8", model: "m4", warehouse: "w1", tariff: "t3", status: "new",       startDate: "2026-05-28", createdAt: "2026-05-25 16:22", amount: 14000, paymentMethod: "—",       paid: false, manager: "—"          },
+    { id: "a9", number: "З-0233",  client: "c9", model: "m3", warehouse: "w3", tariff: "t4", status: "in_work",   startDate: "2026-05-19", createdAt: "2026-05-18 11:45", amount: 4200,  paymentMethod: "Карта",  paid: true,  manager: "Айдар Г."  },
+    { id: "a10",number: "З-0232",  client: "c10", model: "m2", warehouse: "w1", tariff: "t2", status: "closed",   startDate: "2026-03-04", createdAt: "2026-03-02 13:09", amount: 7500,  paymentMethod: "Карта",  paid: true,  manager: "Иван Л."   },
+  ];
+
+  // Тарифы
+  // 3 базовых для НН (t1=неделя, t2=2недели, t3=месяц) + те же для Казани (t4,t5,t6)
+  // Залог не взимается (ТЗ §9.1).
+  const tariffs = [
+    { id: "t1", city: "Нижний Новгород", title: "Неделя",     period: "7 дней",  price: 4000,  pricePerDay: 571, partner: "—" },
+    { id: "t2", city: "Нижний Новгород", title: "2 недели",   period: "14 дней", price: 7500,  pricePerDay: 536, partner: "—" },
+    { id: "t3", city: "Нижний Новгород", title: "Месяц",      period: "30 дней", price: 14000, pricePerDay: 467, partner: "—" },
+    { id: "t4", city: "Казань",          title: "Неделя",     period: "7 дней",  price: 4200,  pricePerDay: 600, partner: "—" },
+    { id: "t5", city: "Казань",          title: "2 недели",   period: "14 дней", price: 7900,  pricePerDay: 564, partner: "—" },
+    { id: "t6", city: "Казань",          title: "Месяц",      period: "30 дней", price: 14500, pricePerDay: 483, partner: "—" },
+    { id: "t7", city: "Нижний Новгород", title: "Партнёр Я.Еда",  period: "14 дней", price: 6500,  pricePerDay: 464, partner: "Я.Еда" },
+  ];
+
+  // Оплаты
+  const payments = [
+    { id: "p1",  date: "2026-05-24 11:35", app: "a1",  client: "c1",  amount: 7500,  method: "СБП",      status: "Оплачено" },
+    { id: "p2",  date: "2026-05-19 09:18", app: "a2",  client: "c2",  amount: 14000, method: "Карта",    status: "Оплачено" },
+    { id: "p3",  date: "2026-05-25 09:01", app: "a2",  client: "c2",  amount: 7500,  method: "СБП",      status: "Продление" },
+    { id: "p4",  date: "2026-05-14 10:08", app: "a4",  client: "c4",  amount: 7900,  method: "СБП",      status: "Оплачено" },
+    { id: "p5",  date: "2026-04-10 18:33", app: "a5",  client: "c5",  amount: 7500,  method: "Карта",    status: "Оплачено" },
+    { id: "p6",  date: "2026-05-17 12:18", app: "a6",  client: "c6",  amount: 14500, method: "Налично",  status: "Оплачено" },
+    { id: "p7",  date: "2026-05-25 12:40", app: "a8",  client: "c8",  amount: 14000, method: "—",        status: "Ожидание" },
+    { id: "p8",  date: "2026-05-18 11:48", app: "a9",  client: "c9",  amount: 4200,  method: "Карта",    status: "Оплачено" },
+    { id: "p9",  date: "2026-05-03 14:22", app: "a4",  client: "c4",  amount: 1800,  method: "СБП",      status: "Возврат" },
+    { id: "p10", date: "2026-03-02 13:14", app: "a10", client: "c10", amount: 7500,  method: "Карта",    status: "Оплачено" },
+  ];
+
+  // Ремонт
+  // Статус: req, wait, work, done, issued
+  const repairs = [
+    { id: "r1", bike: "b3", problem: "Не держит заряд аккумулятор", reason: "Износ АКБ",         works: "Замена АКБ, тест",         parts: "АКБ 48V 17Ah", cost: 7800, status: "work",   started: "2026-05-22", finished: null,       owner: "Иван Л.", days: 4 },
+    { id: "r2", bike: "b7", problem: "Сборка нового",               reason: "Поступление",        works: "Сборка, прошивка StarLine", parts: "—",            cost: 0,    status: "wait",   started: "2026-05-23", finished: null,       owner: "Олег С.", days: 3 },
+    { id: "r3", bike: "b1", problem: "Плановое ТО",                 reason: "Регламент",          works: "Замена тормозных колодок", parts: "Колодки x2",    cost: 1200, status: "done",   started: "2026-05-18", finished: "2026-05-22", owner: "Иван Л.", days: 5 },
+    { id: "r4", bike: "b11",problem: "Подменный — диагностика",     reason: "Запрос клиента",     works: "Диагностика, замена камеры", parts: "Камера 24\"",  cost: 600,  status: "issued", started: "2026-05-15", finished: "2026-05-17", owner: "Айдар Г.", days: 3 },
+    { id: "r5", bike: "b10",problem: "Скрипит подвеска",            reason: "Износ",              works: "—",                         parts: "—",            cost: 0,    status: "req",    started: "2026-05-25", finished: null,        owner: "—",        days: 1 },
+    { id: "r6", bike: "b5", problem: "Не работает фара",            reason: "Окисление контакта", works: "—",                         parts: "—",            cost: 0,    status: "wait",   started: "2026-05-24", finished: null,        owner: "Олег С.", days: 2 },
+  ];
+
+  // helpers / catalogs
+  const bikeStatusMap = {
+    rent:        { label: "В аренде",       tone: "rent"     },
+    rent_done:   { label: "Аренда завершена", tone: "neutral" },
+    repair:      { label: "В ремонте",      tone: "repair"   },
+    build:       { label: "В сборке",       tone: "purple"   },
+    parking:     { label: "Стоянка",        tone: "neutral"  },
+    sale:        { label: "На продаже",     tone: "yellow"   },
+    booking:     { label: "Бронь",          tone: "booking"  },
+    replacement: { label: "Подменный",      tone: "purple"   },
+    sold:        { label: "Продан",         tone: "neutral"  },
+    written_off: { label: "Списан",         tone: "cancel"   },
+    stolen:      { label: "Украден",        tone: "cancel"   },
+  };
+
+  const appStatusMap = {
+    new:       { label: "Новая",       tone: "booking" },
+    in_work:   { label: "В работе",    tone: "yellow"  },
+    booking:   { label: "Бронь",       tone: "booking" },
+    cancelled: { label: "Отмена",      tone: "cancel"  },
+    closed:    { label: "Закрыта",     tone: "neutral" },
+  };
+
+  const repairStatusMap = {
+    req:    { label: "Заявка",            tone: "booking", col: "Заявка" },
+    wait:   { label: "Ожидание ремонта",  tone: "yellow",  col: "Ожидание ремонта" },
+    work:   { label: "В работе",          tone: "repair",  col: "В работе" },
+    done:   { label: "Готово к выдаче",   tone: "rent",    col: "Готово" },
+    issued: { label: "Выдан",             tone: "neutral", col: "ЭВ выдан" },
+  };
+
+  const paymentStatusMap = {
+    "Оплачено":   { tone: "rent" },
+    "Ожидание":   { tone: "yellow" },
+    "Возврат":    { tone: "cancel" },
+    "Продление":  { tone: "booking" },
+  };
+
+  function fmtMoney(n) {
+    return new Intl.NumberFormat("ru-RU").format(n) + " ₽";
+  }
+
+  function getModel(id) { return models.find(m => m.id === id); }
+  function getWh(id)    { return warehouses.find(w => w.id === id); }
+  function getClient(id){ return clients.find(c => c.id === id); }
+  function getTariff(id){ return tariffs.find(t => t.id === id); }
+  function getBike(id)  { return bikes.find(b => b.id === id); }
+
+  window.DATA = {
+    warehouses, models, bikes, clients, apps, tariffs, payments, repairs,
+    bikeStatusMap, appStatusMap, repairStatusMap, paymentStatusMap,
+    fmtMoney, getModel, getWh, getClient, getTariff, getBike,
+  };
+})();
+
+
+/* ===== shared UI ===== */
+
+// Shared UI primitives and icons for ZippyBike prototype
+const LOGO_SRC = "data:image/png;base64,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";
+const { useState, useEffect, useMemo, useRef, useCallback, createContext, useContext } = React;
+
+// ---- Lucide-style minimal stroke icons -------------------------------------
+const I = {
+  base: { width: 16, height: 16, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.75, strokeLinecap: "round", strokeLinejoin: "round" },
+};
+
+function Icon({ children, size = 16, className = "", style }) {
+  return (
+    <svg {...I.base} width={size} height={size} className={"inline-block shrink-0 " + className} style={style}>
+      {children}
+    </svg>
+  );
+}
+const Ic = {
+  bike:        (p)=> <Icon {...p}><circle cx="6" cy="17" r="4"/><circle cx="18" cy="17" r="4"/><path d="M6 17l4-7h6l2 7M8 6h4l2 4"/></Icon>,
+  home:        (p)=> <Icon {...p}><path d="M3 10l9-7 9 7v10a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/></Icon>,
+  list:        (p)=> <Icon {...p}><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></Icon>,
+  user:        (p)=> <Icon {...p}><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></Icon>,
+  users:       (p)=> <Icon {...p}><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 11a4 4 0 0 0 0-8M22 21a7 7 0 0 0-5-6.7"/></Icon>,
+  warehouse:   (p)=> <Icon {...p}><path d="M3 21V9l9-5 9 5v12M7 21v-8h10v8M9 13v8M15 13v8"/></Icon>,
+  tag:         (p)=> <Icon {...p}><path d="M20 12l-8 8a2 2 0 0 1-2.83 0L3 14V4h10l7 7a2 2 0 0 1 0 1z"/><circle cx="7.5" cy="7.5" r="1"/></Icon>,
+  card:        (p)=> <Icon {...p}><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></Icon>,
+  map:         (p)=> <Icon {...p}><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></Icon>,
+  wrench:      (p)=> <Icon {...p}><path d="M14.7 6.3a4 4 0 1 1 3 7l-8.6 8.6-3.2-3.2L14.7 6.3z"/></Icon>,
+  chart:       (p)=> <Icon {...p}><path d="M3 3v18h18M7 14l4-4 3 3 5-6"/></Icon>,
+  briefcase:   (p)=> <Icon {...p}><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3"/></Icon>,
+  dashboard:   (p)=> <Icon {...p}><rect x="3" y="3" width="8" height="10" rx="1"/><rect x="13" y="3" width="8" height="6" rx="1"/><rect x="13" y="11" width="8" height="10" rx="1"/><rect x="3" y="15" width="8" height="6" rx="1"/></Icon>,
+  search:      (p)=> <Icon {...p}><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></Icon>,
+  filter:      (p)=> <Icon {...p}><path d="M3 4h18l-7 9v6l-4 2v-8z"/></Icon>,
+  plus:        (p)=> <Icon {...p}><path d="M12 5v14M5 12h14"/></Icon>,
+  check:       (p)=> <Icon {...p}><path d="M5 12l4 4 10-10"/></Icon>,
+  x:           (p)=> <Icon {...p}><path d="M6 6l12 12M18 6l-12 12"/></Icon>,
+  arrLeft:     (p)=> <Icon {...p}><path d="M19 12H5M12 19l-7-7 7-7"/></Icon>,
+  arrRight:    (p)=> <Icon {...p}><path d="M5 12h14M12 5l7 7-7 7"/></Icon>,
+  chev:        (p)=> <Icon {...p}><path d="M9 6l6 6-6 6"/></Icon>,
+  chevDown:    (p)=> <Icon {...p}><path d="M6 9l6 6 6-6"/></Icon>,
+  bell:        (p)=> <Icon {...p}><path d="M18 16V11a6 6 0 1 0-12 0v5l-2 3h16zM10 21a2 2 0 0 0 4 0"/></Icon>,
+  clock:       (p)=> <Icon {...p}><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></Icon>,
+  shield:      (p)=> <Icon {...p}><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></Icon>,
+  pin:         (p)=> <Icon {...p}><path d="M12 22s7-7 7-12a7 7 0 1 0-14 0c0 5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></Icon>,
+  doc:         (p)=> <Icon {...p}><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6"/></Icon>,
+  upload:      (p)=> <Icon {...p}><path d="M4 17v3h16v-3M12 3v13M6 9l6-6 6 6"/></Icon>,
+  download:    (p)=> <Icon {...p}><path d="M4 17v3h16v-3M12 21V8M6 14l6 6 6-6"/></Icon>,
+  send:        (p)=> <Icon {...p}><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></Icon>,
+  phone:       (p)=> <Icon {...p}><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.8.3 1.6.6 2.4a2 2 0 0 1-.5 2.1L8 9.4a16 16 0 0 0 6 6l1.2-1.2a2 2 0 0 1 2.1-.5c.8.3 1.6.5 2.4.6a2 2 0 0 1 1.7 2z"/></Icon>,
+  mail:        (p)=> <Icon {...p}><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 7l10 7 10-7"/></Icon>,
+  power:       (p)=> <Icon {...p}><path d="M12 2v10M5.6 6.6a9 9 0 1 0 12.8 0"/></Icon>,
+  trash:       (p)=> <Icon {...p}><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></Icon>,
+  edit:        (p)=> <Icon {...p}><path d="M11 4H4v16h16v-7M18 2l4 4-12 12H6v-4z"/></Icon>,
+  refresh:     (p)=> <Icon {...p}><path d="M21 12a9 9 0 0 1-15 6.7M3 12a9 9 0 0 1 15-6.7M21 3v6h-6M3 21v-6h6"/></Icon>,
+  sun:         (p)=> <Icon {...p}><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></Icon>,
+  moon:        (p)=> <Icon {...p}><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></Icon>,
+  globe:       (p)=> <Icon {...p}><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></Icon>,
+  layout:      (p)=> <Icon {...p}><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></Icon>,
+  star:        (p)=> <Icon {...p}><path d="M12 3l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></Icon>,
+  banSign:     (p)=> <Icon {...p}><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></Icon>,
+  cog:         (p)=> <Icon {...p}><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></Icon>,
+  battery:     (p)=> <Icon {...p}><rect x="2" y="7" width="18" height="10" rx="2"/><path d="M22 11v2M6 10v4M10 10v4"/></Icon>,
+  route:       (p)=> <Icon {...p}><circle cx="6" cy="19" r="3"/><circle cx="18" cy="5" r="3"/><path d="M6 16V8a4 4 0 0 1 4-4h4M18 8v8a4 4 0 0 1-4 4h-4"/></Icon>,
+  excel:       (p)=> <Icon {...p}><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 8l8 8M16 8l-8 8"/></Icon>,
+  copy:        (p)=> <Icon {...p}><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></Icon>,
+  building:    (p)=> <Icon {...p}><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2M10 21v-3h4v3"/></Icon>,
+};
+
+// ---- Status pill ------------------------------------------------------------
+
+function StatusPill({ tone = "neutral", children, size = "md" }) {
+  const tones = {
+    booking: ["var(--status-booking-bg)", "var(--status-booking)"],
+    rent:    ["var(--status-rent-bg)",    "var(--status-rent)"],
+    repair:  ["var(--status-repair-bg)",  "var(--status-repair)"],
+    cancel:  ["var(--status-cancel-bg)",  "var(--status-cancel)"],
+    neutral: ["var(--status-neutral-bg)", "var(--status-neutral)"],
+    yellow:  ["var(--status-yellow-bg)",  "var(--status-yellow)"],
+    purple:  ["var(--status-purple-bg)",  "var(--status-purple)"],
+  };
+  const [bg, fg] = tones[tone] || tones.neutral;
+  const pad = size === "sm" ? "1px 7px" : "2px 8px";
+  const fs  = size === "sm" ? 11 : 12;
+  return (
+    <span className="pill" style={{ background: bg, color: fg, padding: pad, fontSize: fs }}>
+      <span className="pill-dot" style={{ background: fg }} />
+      {children}
+    </span>
+  );
+}
+
+// ---- Toast -----------------------------------------------------------------
+
+const ToastCtx = createContext(null);
+
+function ToastProvider({ children }) {
+  const [list, setList] = useState([]);
+  const idRef = useRef(0);
+
+  const push = useCallback((msg, opts = {}) => {
+    const id = ++idRef.current;
+    setList((l) => [...l, { id, msg, tone: opts.tone || "default" }]);
+    setTimeout(() => setList((l) => l.filter((t) => t.id !== id)), opts.duration || 2500);
+  }, []);
+
+  return (
+    <ToastCtx.Provider value={push}>
+      {children}
+      <div className="fixed z-[200] top-16 left-1/2 -translate-x-1/2 flex flex-col gap-2 pointer-events-none">
+        {list.map((t) => (
+          <div
+            key={t.id}
+            className="toast-in rounded-xl px-4 py-2.5 shadow-lg text-sm font-medium pointer-events-auto"
+            style={{
+              background: t.tone === "success" ? "var(--status-rent)" :
+                          t.tone === "error"   ? "var(--status-cancel)" :
+                          "var(--text)",
+              color: "#fff",
+            }}>
+            {t.msg}
+          </div>
+        ))}
+      </div>
+    </ToastCtx.Provider>
+  );
+}
+
+function useToast() { return useContext(ToastCtx); }
+
+// ---- Modal -----------------------------------------------------------------
+
+function Modal({ open, onClose, children, title, width = 520, footer }) {
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-[150] flex items-center justify-center modal-bg p-4" onClick={onClose}>
+      <div
+        className="card slide-up w-full"
+        style={{ maxWidth: width }}
+        onClick={(e) => e.stopPropagation()}>
+        {title && (
+          <div className="card-row px-5 py-4 flex items-center justify-between">
+            <div className="font-semibold">{title}</div>
+            <button onClick={onClose} className="text-[var(--text-3)] hover:text-[var(--text)]">
+              <Ic.x size={18} />
+            </button>
+          </div>
+        )}
+        <div className="px-5 py-4">{children}</div>
+        {footer && <div className="px-5 py-3 border-t border-[var(--border)] flex justify-end gap-2">{footer}</div>}
+      </div>
+    </div>
+  );
+}
+
+// ---- Bike placeholder ------------------------------------------------------
+
+function BikePlaceholder({ aspect = "16/10", label = "Фото модели", small = false }) {
+  return (
+    <div className="ph-bike relative" style={{ aspectRatio: aspect, width: "100%" }}>
+      <Ic.bike size={small ? 28 : 44} style={{ opacity: 0.35 }} />
+      <span className="absolute bottom-2 right-2 px-1.5 py-0.5 bg-[var(--card)] rounded text-[10px] font-mono text-[var(--text-3)] border border-[var(--border)]">
+        {label}
+      </span>
+    </div>
+  );
+}
+
+// ---- Stylized map placeholder ----------------------------------------------
+// Drawn as SVG: streets grid + a river curve + green park blocks + pins.
+// Honest greyscale, not pretending to be Yandex/Google.
+
+function MapPlaceholder({ pins = [], height = 240, cityLabel = "", onPinClick, focusPin, withRoute = false, dark = false }) {
+  const W = 800, H = 420;
+  return (
+    <div className="map-wrap" style={{ width: "100%", height, borderRadius: 12 }}>
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" style={{ width: "100%", height: "100%", display: "block" }}>
+        <defs>
+          <pattern id="mp-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+            <path d="M40 0H0V40" fill="none" stroke="rgba(0,0,0,.04)" strokeWidth="1" />
+          </pattern>
+          <linearGradient id="mp-river" x1="0" x2="1">
+            <stop offset="0" stopColor="#cfdde6" />
+            <stop offset="1" stopColor="#bbd1de" />
+          </linearGradient>
+        </defs>
+
+        {/* base */}
+        <rect width={W} height={H} fill="#eef0ec" />
+        <rect width={W} height={H} fill="url(#mp-grid)" />
+
+        {/* park blocks */}
+        <rect x="80"  y="60"  width="120" height="80"  rx="4" fill="#dbe7d3" />
+        <rect x="560" y="280" width="160" height="100" rx="4" fill="#dbe7d3" />
+        <rect x="320" y="40"  width="80"  height="50"  rx="3" fill="#dbe7d3" />
+
+        {/* major streets */}
+        <g stroke="#ffffff" strokeLinecap="round">
+          <line x1="0"   y1="120" x2={W} y2="120" strokeWidth="14" />
+          <line x1="0"   y1="280" x2={W} y2="280" strokeWidth="10" />
+          <line x1="240" y1="0"   x2="240" y2={H} strokeWidth="10" />
+          <line x1="540" y1="0"   x2="540" y2={H} strokeWidth="14" />
+          <line x1="0"   y1="60"  x2={W}  y2="60"  strokeWidth="4" />
+          <line x1="0"   y1="200" x2={W}  y2="200" strokeWidth="6" />
+          <line x1="0"   y1="360" x2={W}  y2="360" strokeWidth="6" />
+          <line x1="120" y1="0"   x2="120" y2={H} strokeWidth="4" />
+          <line x1="380" y1="0"   x2="380" y2={H} strokeWidth="6" />
+          <line x1="680" y1="0"   x2="680" y2={H} strokeWidth="6" />
+        </g>
+
+        {/* river curve */}
+        <path d="M -20 320 C 120 260, 260 380, 420 300 S 720 260, 820 320 L 820 440 L -20 440 Z"
+              fill="url(#mp-river)" opacity="0.85" />
+        <path d="M -20 320 C 120 260, 260 380, 420 300 S 720 260, 820 320"
+              fill="none" stroke="#a9c4d3" strokeWidth="2" />
+
+        {/* small block hints */}
+        <g fill="#e4e8e0">
+          <rect x="260" y="140" width="40" height="40" rx="2" />
+          <rect x="310" y="140" width="40" height="40" rx="2" />
+          <rect x="260" y="220" width="40" height="40" rx="2" />
+          <rect x="310" y="220" width="40" height="40" rx="2" />
+          <rect x="600" y="80"  width="40" height="40" rx="2" />
+          <rect x="660" y="80"  width="40" height="40" rx="2" />
+          <rect x="600" y="140" width="40" height="40" rx="2" />
+          <rect x="660" y="140" width="40" height="40" rx="2" />
+          <rect x="60"  y="240" width="40" height="40" rx="2" />
+          <rect x="60"  y="300" width="40" height="40" rx="2" />
+          <rect x="160" y="220" width="40" height="40" rx="2" />
+        </g>
+
+        {/* optional route */}
+        {withRoute && (
+          <path d="M 100 100 Q 280 60, 380 180 T 700 260"
+                fill="none" stroke="var(--accent)" strokeWidth="3"
+                strokeDasharray="6 6" opacity="0.85" />
+        )}
+
+        {/* pins */}
+        {pins.map((p, i) => {
+          const cx = p.pos.x * W;
+          const cy = p.pos.y * H;
+          const tone = p.tone || "booking";
+          const colors = {
+            booking: "#2563eb",
+            rent:    "#16a34a",
+            repair:  "#ea580c",
+            cancel:  "#dc2626",
+            neutral: "#6c6c66",
+            yellow:  "#b45309",
+            purple:  "#7c3aed",
+          };
+          const c = colors[tone] || colors.booking;
+          const isFocus = focusPin === p.id;
+          return (
+            <g key={p.id || i}
+               onClick={() => onPinClick && onPinClick(p)}
+               style={{ cursor: onPinClick ? "pointer" : "default" }}>
+              {isFocus && <circle cx={cx} cy={cy} r="26" fill={c} opacity="0.18" />}
+              <path d={`M ${cx} ${cy-26} C ${cx-12} ${cy-26}, ${cx-12} ${cy-10}, ${cx} ${cy} C ${cx+12} ${cy-10}, ${cx+12} ${cy-26}, ${cx} ${cy-26} Z`}
+                    fill={c} stroke="#fff" strokeWidth="1.5" />
+              <circle cx={cx} cy={cy-18} r="5" fill="#fff" />
+              {p.label && (
+                <g>
+                  <rect x={cx + 10} y={cy - 30} width={p.label.length * 6.5 + 10} height="18" rx="9" fill="#fff" stroke="rgba(0,0,0,.08)"/>
+                  <text x={cx + 15} y={cy - 17} fontSize="11" fontFamily="Golos Text, sans-serif" fontWeight="500" fill="#141412">{p.label}</text>
+                </g>
+              )}
+            </g>
+          );
+        })}
+
+        {/* city label */}
+        {cityLabel && (
+          <g>
+            <rect x="14" y={H - 32} width={cityLabel.length * 7 + 24} height="22" rx="11" fill="rgba(255,255,255,.92)" stroke="rgba(0,0,0,.05)"/>
+            <text x="26" y={H - 17} fontSize="12" fontFamily="Golos Text, sans-serif" fontWeight="600" fill="#3b3b37">{cityLabel}</text>
+          </g>
+        )}
+
+        {/* attribution-like */}
+        <text x={W - 12} y={H - 8} textAnchor="end" fontSize="10" fontFamily="JetBrains Mono, monospace" fill="rgba(0,0,0,.35)">схема — заглушка</text>
+      </svg>
+    </div>
+  );
+}
+
+// ---- Section header --------------------------------------------------------
+function SectionHeader({ title, subtitle, actions }) {
+  return (
+    <div className="flex items-end justify-between gap-4 mb-4">
+      <div>
+        <h1 className="text-[20px] font-semibold leading-tight">{title}</h1>
+        {subtitle && <div className="text-[13px] text-[var(--text-2)] mt-0.5">{subtitle}</div>}
+      </div>
+      {actions && <div className="flex items-center gap-2">{actions}</div>}
+    </div>
+  );
+}
+
+// ---- KV row ---------------------------------------------------------------
+function KV({ k, v, mono }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 py-1.5 border-b border-[var(--border)] last:border-0">
+      <div className="text-[12px] text-[var(--text-2)]">{k}</div>
+      <div className={"text-[13px] text-right " + (mono ? "font-mono tnum" : "")}>{v}</div>
+    </div>
+  );
+}
+
+// ---- Logo ------------------------------------------------------------------
+function Logo({ size = 18, mark = true, label = true }) {
+  return (
+    <div className="inline-flex items-center gap-2 select-none">
+      {mark && (
+        <img src={LOGO_SRC} alt="ZippyBike"
+             style={{ height: size + 10, width: "auto", borderRadius: 7, display: "block" }} />
+      )}
+      {label && <div className="font-semibold tracking-tight" style={{ fontSize: size }}>ZippyBike</div>}
+    </div>
+  );
+}
+
+// ---- expose -----------------------------------------------------------------
+Object.assign(window, {
+  Ic, StatusPill, ToastProvider, useToast, Modal,
+  BikePlaceholder, MapPlaceholder, SectionHeader, KV, Logo,
+});
+
+
+/* ===== client screens (К1–К11) ===== */
+
+// Client (mobile-first) screens К1–К11
+const { useState: useStateC, useEffect: useEffectC, useMemo: useMemoC, useRef: useRefC } = React;
+
+// ===== Helpers ===============================================================
+function PhoneHeader({ title, onBack, right }) {
+  return (
+    <div className="flex items-center justify-between px-4 h-12 border-b border-[var(--border)] bg-[var(--card)]">
+      <div className="w-10">
+        {onBack && (
+          <button onClick={onBack} className="text-[var(--text-2)] hover:text-[var(--text)] -ml-1 p-1">
+            <Ic.arrLeft size={20} />
+          </button>
+        )}
+      </div>
+      <div className="text-[15px] font-semibold flex-1 text-center">{title}</div>
+      <div className="w-10 text-right">{right}</div>
+    </div>
+  );
+}
+
+function PhoneTabBar({ tab, setTab }) {
+  const tabs = [
+    { id: "home",    icon: Ic.home,    label: "Главная" },
+    { id: "rentals", icon: Ic.list,    label: "Аренды" },
+    { id: "pay",     icon: Ic.card,    label: "Оплаты" },
+    { id: "profile", icon: Ic.user,    label: "Профиль" },
+  ];
+  return (
+    <div className="grid grid-cols-4 border-t border-[var(--border)] bg-[var(--card)]" style={{ paddingBottom: "max(8px, env(safe-area-inset-bottom))" }}>
+      {tabs.map((t) => {
+        const active = tab === t.id;
+        return (
+          <button key={t.id}
+                  onClick={() => setTab(t.id)}
+                  className="flex flex-col items-center justify-center py-2 gap-0.5"
+                  style={{ color: active ? "var(--accent)" : "var(--text-3)" }}>
+            <t.icon size={20} />
+            <span className="text-[10px] font-medium">{t.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// ===== К1 Login by phone =====================================================
+function K1_Login({ onNext }) {
+  const [phone, setPhone] = useStateC("");
+  const formatted = formatPhone(phone);
+  const ok = phone.replace(/\D/g, "").length === 11;
+  return (
+    <div className="flex-1 overflow-y-auto px-5 pt-10 pb-6 flex flex-col">
+      <div className="flex justify-center mb-10"><Logo size={22} /></div>
+      <h1 className="text-[22px] font-semibold leading-tight mb-2">Вход</h1>
+      <p className="text-[14px] text-[var(--text-2)] mb-7">Введите номер телефона — пришлём код подтверждения.</p>
+      <label className="text-[12px] text-[var(--text-2)] mb-1.5">Номер телефона</label>
+      <input
+        className="input text-[16px]"
+        inputMode="tel"
+        placeholder="+7 (___) ___-__-__"
+        value={formatted}
+        onChange={(e) => setPhone(e.target.value)}
+      />
+      <button className="btn-primary mt-6" disabled={!ok} onClick={() => onNext(phone)}>Получить код</button>
+      <p className="text-[11px] text-[var(--text-3)] mt-4 text-center leading-relaxed">
+        Нажимая «Получить код», вы соглашаетесь с условиями оферты и обработкой персональных данных.
+      </p>
+      <div className="mt-auto pt-6 text-center text-[11px] text-[var(--text-3)]">
+        © ZippyBike · Нижний Новгород · Казань
+      </div>
+    </div>
+  );
+}
+function formatPhone(raw) {
+  const d = raw.replace(/\D/g, "").slice(0, 11);
+  if (!d) return "";
+  const parts = ["+7"];
+  if (d.length > 1) parts.push(" (" + d.slice(1, 4));
+  if (d.length >= 4) parts[1] += ") ";
+  if (d.length > 4) parts.push(d.slice(4, 7));
+  if (d.length > 7) parts.push("-" + d.slice(7, 9));
+  if (d.length > 9) parts.push("-" + d.slice(9, 11));
+  return parts.join("");
+}
+
+// ===== К2 SMS code ===========================================================
+function K2_Code({ phone, onNext, onBack }) {
+  const [digits, setDigits] = useStateC(["", "", "", ""]);
+  const [timer, setTimer] = useStateC(45);
+  useEffectC(() => {
+    if (timer <= 0) return;
+    const id = setTimeout(() => setTimer((t) => t - 1), 1000);
+    return () => clearTimeout(id);
+  }, [timer]);
+  const inputsRef = useRefC([]);
+  const code = digits.join("");
+  const ok = code.length === 4;
+
+  function set(i, v) {
+    const ch = v.slice(-1).replace(/\D/g, "");
+    const next = digits.slice();
+    next[i] = ch;
+    setDigits(next);
+    if (ch && i < 3) inputsRef.current[i + 1]?.focus();
+  }
+  function onKey(i, e) {
+    if (e.key === "Backspace" && !digits[i] && i > 0) inputsRef.current[i - 1]?.focus();
+  }
+
+  return (
+    <div className="flex-1 overflow-y-auto px-5 pt-6 pb-6 flex flex-col">
+      <h1 className="text-[20px] font-semibold leading-tight mb-2">Введите код</h1>
+      <p className="text-[14px] text-[var(--text-2)] mb-6">
+        Код отправлен на <span className="font-medium text-[var(--text)]">{formatPhone(phone) || "+7"}</span>
+      </p>
+      <div className="flex justify-center gap-2 mb-6">
+        {digits.map((d, i) => (
+          <input
+            key={i}
+            ref={(el) => (inputsRef.current[i] = el)}
+            value={d}
+            onChange={(e) => set(i, e.target.value)}
+            onKeyDown={(e) => onKey(i, e)}
+            inputMode="numeric"
+            maxLength={1}
+            className="input text-center text-[22px] font-semibold tnum"
+            style={{ width: 56, height: 64 }}
+          />
+        ))}
+      </div>
+      <div className="text-center text-[13px] text-[var(--text-2)] mb-4">
+        {timer > 0 ? <>Отправить повторно через <span className="tnum">00:{String(timer).padStart(2, "0")}</span></> :
+          <button className="text-[var(--accent)] font-medium" onClick={() => setTimer(45)}>Отправить код повторно</button>}
+      </div>
+      <p className="text-[12px] text-center text-[var(--text-3)] mb-4">
+        Подсказка для демо: любой 4-значный код подойдёт.
+      </p>
+      <button className="btn-primary mt-auto" disabled={!ok} onClick={onNext}>Войти</button>
+    </div>
+  );
+}
+
+// ===== К3 Warehouse pick =====================================================
+function K3_Warehouse({ onPick, onBack }) {
+  const [city, setCity] = useStateC("Нижний Новгород");
+  const phs = DATA.warehouses.filter((w) => w.city === city);
+
+  return (
+    <div className="flex-1 overflow-y-auto">
+      <PhoneHeader title="Выбор склада" onBack={onBack} />
+      <div className="p-4">
+        <div className="seg w-full mb-3 grid grid-cols-2">
+          {["Нижний Новгород", "Казань"].map((c) => (
+            <button key={c} aria-pressed={city === c} onClick={() => setCity(c)}>{c}</button>
+          ))}
+        </div>
+        <MapPlaceholder
+          height={180}
+          cityLabel={city}
+          pins={phs.map((w) => ({ id: w.id, pos: w.mapPos, tone: "booking", label: w.title.replace("Склад ", "") }))}
+          onPinClick={(p) => onPick(DATA.getWh(p.id))}
+        />
+        <div className="mt-4 space-y-2.5">
+          {phs.map((w) => (
+            <div key={w.id} className="card p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="font-semibold">{w.title}</div>
+                  <div className="text-[13px] text-[var(--text-2)] mt-1 flex items-center gap-1.5"><Ic.pin size={13} />{w.address}</div>
+                  <div className="text-[13px] text-[var(--text-2)] mt-1 flex items-center gap-1.5"><Ic.clock size={13} />{w.schedule}</div>
+                  <div className="text-[13px] text-[var(--text-2)] mt-1 flex items-center gap-1.5"><Ic.phone size={13} />{w.phone}</div>
+                </div>
+                <span className="pill" style={{ background: "var(--bg-2)", color: "var(--text-2)" }}>{w.bikesCount} ЭВ</span>
+              </div>
+              <button className="btn-primary w-full mt-3" onClick={() => onPick(w)}>Выбрать</button>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ===== К4 Model pick =========================================================
+function K4_Models({ warehouse, onPick, onBack }) {
+  // show models that have any non-rented bike at this warehouse
+  const wantStatuses = new Set(["parking", "build", "rent_done"]);
+  const availableModelIds = useMemoC(() => {
+    const set = new Set();
+    DATA.bikes.forEach((b) => {
+      if (b.warehouse === warehouse.id && wantStatuses.has(b.status)) set.add(b.model);
+    });
+    // also include the rest so we have variety in the demo, marked as available
+    DATA.models.forEach((m) => set.add(m.id));
+    return [...set];
+  }, [warehouse.id]);
+
+  return (
+    <div className="flex-1 overflow-y-auto">
+      <PhoneHeader title="Выбор модели" onBack={onBack} />
+      <div className="p-4">
+        <div className="text-[13px] text-[var(--text-2)] mb-3 flex items-center gap-1.5">
+          <Ic.warehouse size={14} />{warehouse.title}, {warehouse.address}
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          {availableModelIds.map((id) => {
+            const m = DATA.getModel(id);
+            return (
+              <div key={id} className="card p-2.5 cursor-pointer hover:border-[var(--accent)] transition-colors" onClick={() => onPick(m)}>
+                <BikePlaceholder aspect="4/3" small label="фото" />
+                <div className="mt-2 px-1">
+                  <div className="text-[13px] font-semibold leading-tight">{m.brand}</div>
+                  <div className="text-[13px] leading-tight">{m.name}</div>
+                  <div className="text-[11px] text-[var(--text-2)] mt-1 leading-snug">{m.specs}</div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <div className="text-[11px] text-[var(--text-3)] mt-4 text-center">
+          Показаны только доступные модели на складе.
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ===== К5 Tariff & period ====================================================
+function K5_Tariff({ warehouse, model, onNext, onBack }) {
+  const tariffs = DATA.tariffs.filter((t) => warehouse.tariffs.includes(t.id));
+  const [tariffId, setTariffId] = useStateC(tariffs[1]?.id || tariffs[0].id);
+  const [startDate, setStartDate] = useStateC(() => {
+    const d = new Date(); d.setDate(d.getDate() + 1);
+    return d.toISOString().slice(0, 10);
+  });
+  const [promo, setPromo] = useStateC("");
+  const [comment, setComment] = useStateC("");
+  const [payMode, setPayMode] = useStateC("online"); // online | cash
+  const sel = DATA.getTariff(tariffId);
+
+  return (
+    <div className="flex-1 overflow-y-auto">
+      <PhoneHeader title="Тариф и срок" onBack={onBack} />
+      <div className="p-4 space-y-4">
+        <div className="card p-3 flex items-center gap-3">
+          <div className="w-14 h-14"><BikePlaceholder aspect="1/1" small label="фото" /></div>
+          <div className="min-w-0">
+            <div className="text-[13px] font-semibold">{model.brand} {model.name}</div>
+            <div className="text-[12px] text-[var(--text-2)] truncate">{warehouse.title}</div>
+          </div>
+        </div>
+
+        <div>
+          <div className="text-[12px] text-[var(--text-2)] mb-1.5">Тариф</div>
+          <div className="space-y-2">
+            {tariffs.map((t) => {
+              const sel = tariffId === t.id;
+              return (
+                <button key={t.id} onClick={() => setTariffId(t.id)}
+                        className="card w-full text-left p-3 flex items-center justify-between"
+                        style={{ borderColor: sel ? "var(--accent)" : "var(--border)", background: sel ? "var(--accent-tint)" : "var(--card)" }}>
+                  <div>
+                    <div className="text-[14px] font-semibold">{t.title}</div>
+                    <div className="text-[12px] text-[var(--text-2)]">{t.period} · {DATA.fmtMoney(t.pricePerDay)}/день</div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-[16px] font-semibold tnum">{DATA.fmtMoney(t.price)}</div>
+                    <div className="text-[11px] text-[var(--text-3)]">без залога</div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div>
+          <label className="text-[12px] text-[var(--text-2)] mb-1.5 block">Дата начала аренды</label>
+          <input type="date" className="input" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+        </div>
+
+        <div>
+          <label className="text-[12px] text-[var(--text-2)] mb-1.5 block">Промокод</label>
+          <input className="input" placeholder="Введите промокод" value={promo} onChange={(e) => setPromo(e.target.value)} />
+        </div>
+
+        <div>
+          <label className="text-[12px] text-[var(--text-2)] mb-1.5 block">Комментарий</label>
+          <textarea className="input min-h-[72px] resize-none" placeholder="Пожелания, нюансы выдачи..." value={comment} onChange={(e) => setComment(e.target.value)} />
+        </div>
+
+        <div>
+          <div className="text-[12px] text-[var(--text-2)] mb-1.5">Способ оплаты</div>
+          <div className="space-y-2">
+            {[
+              { id: "online", icon: Ic.card, label: "Онлайн", sub: "Картой или СБП — в приложении или по ссылке" },
+              { id: "cash",   icon: Ic.warehouse, label: "Наличными при получении", sub: "Без онлайн-оплаты — оплата на складе" },
+            ].map((o) => {
+              const s = payMode === o.id;
+              return (
+                <button key={o.id} onClick={() => setPayMode(o.id)}
+                        className="card w-full p-3 flex items-center gap-3 text-left"
+                        style={{ borderColor: s ? "var(--accent)" : "var(--border)", background: s ? "var(--accent-tint)" : "var(--card)" }}>
+                  <div className="w-9 h-9 rounded-lg bg-[var(--card)] border border-[var(--border)] flex items-center justify-center text-[var(--text-2)]">
+                    <o.icon size={16} />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[14px] font-medium">{o.label}</div>
+                    <div className="text-[12px] text-[var(--text-2)]">{o.sub}</div>
+                  </div>
+                  <div className="w-4 h-4 rounded-full border shrink-0" style={{ borderColor: s ? "var(--accent)" : "var(--border-strong)", background: s ? "var(--accent)" : "transparent", boxShadow: s ? "inset 0 0 0 3px var(--card)" : "none" }} />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="card p-3 flex items-center justify-between bg-[var(--accent-tint)]" style={{ borderColor: "transparent" }}>
+          <div className="text-[13px] text-[var(--text-2)]">Итого</div>
+          <div className="text-[18px] font-semibold tnum">{DATA.fmtMoney(sel.price)}</div>
+        </div>
+
+        <button className="btn-primary w-full" onClick={() => onNext({ tariff: sel, startDate, promo, comment, payMode })}>Далее</button>
+      </div>
+    </div>
+  );
+}
+
+// ===== К6 Renter form ========================================================
+function K6_Form({ ctx, onNext, onBack }) {
+  const [isRu, setIsRu] = useStateC(true);
+  const [form, setForm] = useStateC({
+    fio: "", phone: ctx.phone || "", email: "",
+    dob: "", city: "Нижний Новгород",
+    series: "", number: "", issuedDate: "", issuer: "",
+    fioPass: "", dobPass: "", reg: "",
+    visa: "", patent: "",
+  });
+  const [files, setFiles] = useStateC({ passport: null, reg: null, visa: null });
+  const [agreeOpd, setAgreeOpd] = useStateC(false);
+  const [agreeOfer, setAgreeOfer] = useStateC(false);
+
+  const fileSlot = (key, label, required) => (
+    <label className="card p-3 flex items-center gap-3 cursor-pointer hover:border-[var(--accent)]">
+      <div className="w-9 h-9 rounded-lg bg-[var(--bg-2)] flex items-center justify-center text-[var(--text-2)] shrink-0">
+        {files[key] ? <Ic.check size={18} style={{ color: "var(--status-rent)" }} /> : <Ic.upload size={16} />}
+      </div>
+      <div className="flex-1 min-w-0">
+        <div className="text-[13px] font-medium">{label} {required && <span className="text-[var(--status-cancel)]">*</span>}</div>
+        <div className="text-[11px] text-[var(--text-3)] truncate">{files[key] || "JPG, PNG или PDF, до 10 МБ"}</div>
+      </div>
+      <input type="file" className="hidden" onChange={() => setFiles({ ...files, [key]: "passport_demo.jpg · 1.2 МБ" })} />
+    </label>
+  );
+
+  const canSubmit = agreeOpd && agreeOfer && form.fio && form.series && form.number && (isRu ? files.passport : (files.passport && files.visa));
+
+  return (
+    <div className="flex-1 overflow-y-auto">
+      <PhoneHeader title="Анкета арендатора" onBack={onBack} />
+      <div className="p-4 space-y-5">
+        <div>
+          <div className="text-[12px] uppercase tracking-wide text-[var(--text-3)] font-semibold mb-2">Личные данные</div>
+          <div className="space-y-2.5">
+            <div>
+              <label className="text-[12px] text-[var(--text-2)] mb-1 block">ФИО</label>
+              <input className="input" placeholder="Иванов Иван Иванович" value={form.fio} onChange={(e) => setForm({ ...form, fio: e.target.value })} />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-[12px] text-[var(--text-2)] mb-1 block">Телефон</label>
+                <input className="input" value={formatPhone(form.phone)} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+              </div>
+              <div>
+                <label className="text-[12px] text-[var(--text-2)] mb-1 block">Дата рождения</label>
+                <input type="date" className="input" value={form.dob} onChange={(e) => setForm({ ...form, dob: e.target.value })} />
+              </div>
+            </div>
+            <div>
+              <label className="text-[12px] text-[var(--text-2)] mb-1 block">Email</label>
+              <input className="input" placeholder="you@example.ru" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+            </div>
+            <div>
+              <label className="text-[12px] text-[var(--text-2)] mb-1 block">Город</label>
+              <select className="input" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })}>
+                <option>Нижний Новгород</option><option>Казань</option><option>Другой</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div className="seg w-full grid grid-cols-2 mb-3">
+            <button aria-pressed={isRu} onClick={() => setIsRu(true)}>Гражданин РФ</button>
+            <button aria-pressed={!isRu} onClick={() => setIsRu(false)}>Не гражданин РФ</button>
+          </div>
+          <div className="text-[12px] uppercase tracking-wide text-[var(--text-3)] font-semibold mb-2">Паспортные данные</div>
+          <div className="space-y-2.5">
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-[12px] text-[var(--text-2)] mb-1 block">Серия</label>
+                <input className="input tnum" maxLength={4} placeholder="2222" value={form.series} onChange={(e) => setForm({ ...form, series: e.target.value.replace(/\D/g,"").slice(0,4) })} />
+              </div>
+              <div>
+                <label className="text-[12px] text-[var(--text-2)] mb-1 block">Номер</label>
+                <input className="input tnum" maxLength={6} placeholder="123456" value={form.number} onChange={(e) => setForm({ ...form, number: e.target.value.replace(/\D/g,"").slice(0,6) })} />
+              </div>
+            </div>
+            <div>
+              <label className="text-[12px] text-[var(--text-2)] mb-1 block">Дата выдачи</label>
+              <input type="date" className="input" value={form.issuedDate} onChange={(e) => setForm({ ...form, issuedDate: e.target.value })} />
+            </div>
+            <div>
+              <label className="text-[12px] text-[var(--text-2)] mb-1 block">Кем выдан</label>
+              <input className="input" placeholder="ОУФМС России по ..." value={form.issuer} onChange={(e) => setForm({ ...form, issuer: e.target.value })} />
+            </div>
+            <div>
+              <label className="text-[12px] text-[var(--text-2)] mb-1 block">Прописка</label>
+              <textarea className="input min-h-[60px] resize-none" placeholder="г. ..., ул. ..., д. ..., кв. ..." value={form.reg} onChange={(e) => setForm({ ...form, reg: e.target.value })} />
+            </div>
+            {!isRu && (
+              <div className="grid grid-cols-2 gap-2 appear">
+                <div>
+                  <label className="text-[12px] text-[var(--text-2)] mb-1 block">№ визы</label>
+                  <input className="input" placeholder="RUS-VS-..." value={form.visa} onChange={(e) => setForm({ ...form, visa: e.target.value })} />
+                </div>
+                <div>
+                  <label className="text-[12px] text-[var(--text-2)] mb-1 block">№ патента</label>
+                  <input className="input" placeholder="ПТ-..." value={form.patent} onChange={(e) => setForm({ ...form, patent: e.target.value })} />
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div>
+          <div className="text-[12px] uppercase tracking-wide text-[var(--text-3)] font-semibold mb-2">Документы</div>
+          <div className="space-y-2">
+            {fileSlot("passport", "Скан паспорта", true)}
+            {fileSlot("reg", "Фото прописки", true)}
+            {!isRu && fileSlot("visa", "Виза / разрешение на работу", true)}
+          </div>
+        </div>
+
+        <div className="space-y-2 pt-2 border-t border-[var(--border)]">
+          <label className="flex items-start gap-2.5 cursor-pointer">
+            <input type="checkbox" checked={agreeOpd} onChange={(e) => setAgreeOpd(e.target.checked)} className="mt-0.5 w-4 h-4 accent-[var(--accent)]" />
+            <span className="text-[12px] text-[var(--text-2)] leading-snug">Согласен на обработку <a className="underline">персональных данных</a></span>
+          </label>
+          <label className="flex items-start gap-2.5 cursor-pointer">
+            <input type="checkbox" checked={agreeOfer} onChange={(e) => setAgreeOfer(e.target.checked)} className="mt-0.5 w-4 h-4 accent-[var(--accent)]" />
+            <span className="text-[12px] text-[var(--text-2)] leading-snug">Принимаю условия <a className="underline">публичной оферты</a></span>
+          </label>
+        </div>
+
+        <button className="btn-primary w-full" disabled={!canSubmit} onClick={() => onNext(form)}>Отправить заявку</button>
+      </div>
+    </div>
+  );
+}
+
+// ===== К6б Заявка на проверке у менеджера — ТЗ §7.1 (п.3–5) ==================
+function K6b_Review({ ctx, onApproved, onBack }) {
+  const [status, setStatus] = useStateC("pending"); // pending | approved
+  const pending = status === "pending";
+  const cash = ctx.payMode === "cash";
+  return (
+    <div className="flex-1 overflow-y-auto">
+      <PhoneHeader title="Заявка на проверке" onBack={onBack} />
+      <div className="p-4 space-y-4">
+        <div className="card p-6 text-center">
+          <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3"
+               style={{ background: pending ? "var(--status-yellow-bg)" : "var(--status-rent-bg)" }}>
+            {pending
+              ? <Ic.clock size={32} style={{ color: "var(--status-yellow)" }} />
+              : <Ic.check size={32} style={{ color: "var(--status-rent)" }} />}
+          </div>
+          <div className="text-[18px] font-semibold mb-1">{pending ? "Заявка отправлена менеджеру" : "Заявка одобрена"}</div>
+          <div className="text-[13px] text-[var(--text-2)]">
+            {pending
+              ? "Менеджер проверит ваши данные и документы и подтвердит заявку — обычно за несколько минут."
+              : cash
+                ? "Заявка одобрена и забронирована. Оплата — наличными при получении на складе."
+                : "Оплатите аренду прямо в приложении — или по ссылке, которую пришлёт менеджер в SMS."}
+          </div>
+          <div className="mt-3"><StatusPill tone={pending ? "yellow" : "rent"} size="sm">{pending ? "На проверке" : "Одобрена"}</StatusPill></div>
+        </div>
+
+        <div className="card p-4 space-y-1">
+          <KV k="Заявка" v="№ З-0242" mono />
+          <KV k="Склад" v={ctx.warehouse.title} />
+          <KV k="Модель" v={`${ctx.model.brand} ${ctx.model.name}`} />
+          <KV k="Тариф" v={ctx.tariff.title + " · " + ctx.tariff.period} />
+          <KV k="Дата начала" v={new Date(ctx.startDate).toLocaleDateString("ru-RU")} />
+          <KV k="Способ оплаты" v={cash ? "Наличными при получении" : "Онлайн (карта / СБП)"} />
+          <KV k="К оплате" v={DATA.fmtMoney(ctx.tariff.price)} mono />
+        </div>
+
+        {pending ? (
+          <>
+            <div className="card p-3 flex items-start gap-2 text-[12px] text-[var(--text-2)]" style={{ background: "var(--bg-2)", borderColor: "transparent" }}>
+              <Ic.bell size={14} className="mt-0.5 shrink-0" />
+              <div>{cash
+                ? "Мы уведомим вас, когда менеджер одобрит заявку. Оплата — наличными при получении, ссылка на оплату не нужна."
+                : "Мы пришлём уведомление, когда менеджер одобрит заявку. После этого появится кнопка оплаты."}</div>
+            </div>
+            <button className="btn-ghost w-full" onClick={() => setStatus("approved")}>▶ Менеджер одобрил (демо)</button>
+          </>
+        ) : cash ? (
+          <button className="btn-primary w-full" onClick={onApproved}>В личный кабинет</button>
+        ) : (
+          <>
+            <button className="btn-primary w-full" onClick={onApproved}>Оплатить в приложении</button>
+            <div className="text-center text-[11px] text-[var(--text-3)]">или оплатите по ссылке из SMS от менеджера</div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ===== К7 Payment ============================================================
+function K7_Pay({ ctx, onNext, onBack }) {
+  const [method, setMethod] = useStateC("sbp");
+  const [paying, setPaying] = useStateC(false);
+  const [success, setSuccess] = useStateC(false);
+
+  function go() {
+    setPaying(true);
+    setTimeout(() => { setPaying(false); setSuccess(true); }, 1200);
+  }
+
+  if (success) {
+    return (
+      <div className="flex-1 overflow-y-auto">
+        <PhoneHeader title="Чек об оплате" />
+        <div className="p-4 flex flex-col items-center text-center">
+          <div className="w-16 h-16 rounded-full bg-[var(--status-rent-bg)] flex items-center justify-center mb-3">
+            <Ic.check size={32} style={{ color: "var(--status-rent)" }} />
+          </div>
+          <div className="text-[18px] font-semibold mb-1">Оплата прошла успешно</div>
+          <div className="text-[13px] text-[var(--text-2)] mb-5">Чек отправлен на ваш email</div>
+          <div className="card w-full p-4 text-left space-y-1.5">
+            <KV k="№ операции" v="A0026-518" mono />
+            <KV k="Способ" v={method === "sbp" ? "СБП" : "Карта"} />
+            <KV k="Сумма" v={DATA.fmtMoney(ctx.tariff.price)} mono />
+            <KV k="Дата" v={new Date().toLocaleString("ru-RU")} mono />
+          </div>
+          <button className="btn-primary w-full mt-5" onClick={() => onNext({ method, paid: true })}>Продолжить</button>
+        </div>
+      </div>
+    );
+  }
+
+  const options = [
+    { id: "card", icon: Ic.card, label: "Банковская карта", sub: "Visa, Mastercard, МИР" },
+    { id: "sbp",  icon: Ic.send, label: "СБП",               sub: "Система быстрых платежей" },
+  ];
+
+  return (
+    <div className="flex-1 overflow-y-auto">
+      <PhoneHeader title="Оплата" onBack={onBack} />
+      <div className="p-4 space-y-4">
+        <div className="card p-4">
+          <div className="text-[12px] text-[var(--text-2)] mb-1">К оплате</div>
+          <div className="text-[28px] font-semibold tnum">{DATA.fmtMoney(ctx.tariff.price)}</div>
+          <div className="text-[12px] text-[var(--text-3)] mt-1">Тариф «{ctx.tariff.title}» · {ctx.tariff.period}</div>
+        </div>
+
+        <div className="space-y-2">
+          {options.map((o) => {
+            const sel = method === o.id;
+            return (
+              <button key={o.id} onClick={() => setMethod(o.id)}
+                      className="card w-full p-3 flex items-center gap-3 text-left"
+                      style={{ borderColor: sel ? "var(--accent)" : "var(--border)", background: sel ? "var(--accent-tint)" : "var(--card)" }}>
+                <div className="w-9 h-9 rounded-lg bg-[var(--card)] border border-[var(--border)] flex items-center justify-center text-[var(--text-2)]">
+                  <o.icon size={16} />
+                </div>
+                <div className="flex-1">
+                  <div className="text-[14px] font-medium">{o.label}</div>
+                  <div className="text-[12px] text-[var(--text-2)]">{o.sub}</div>
+                </div>
+                <div className="w-4 h-4 rounded-full border" style={{ borderColor: sel ? "var(--accent)" : "var(--border-strong)", background: sel ? "var(--accent)" : "transparent", boxShadow: sel ? "inset 0 0 0 3px var(--card)" : "none" }} />
+              </button>
+            );
+          })}
+        </div>
+
+        <button className="btn-primary w-full" disabled={paying} onClick={go}>
+          {paying ? "Обработка…" : "Оплатить " + DATA.fmtMoney(ctx.tariff.price)}
+        </button>
+        <div className="text-center text-[11px] text-[var(--text-3)]">Демо: реальная оплата не происходит.</div>
+      </div>
+    </div>
+  );
+}
+
+// ===== К8 Booking confirmed ==================================================
+function K8_Booked({ ctx, onNext }) {
+  return (
+    <div className="flex-1 overflow-y-auto">
+      <PhoneHeader title="Бронь подтверждена" />
+      <div className="p-4">
+        <div className="card p-6 text-center">
+          <div className="w-16 h-16 rounded-full bg-[var(--status-booking-bg)] flex items-center justify-center mx-auto mb-3">
+            <Ic.bike size={32} style={{ color: "var(--status-booking)" }} />
+          </div>
+          <div className="text-[18px] font-semibold mb-1">Велосипед забронирован за вами</div>
+          <div className="text-[13px] text-[var(--text-2)]">Срок брони — 1 сутки. После — она будет автоматически отменена.</div>
+        </div>
+        <div className="card mt-4 p-4 space-y-1">
+          <KV k="Склад" v={ctx.warehouse.title} />
+          <KV k="Модель" v={`${ctx.model.brand} ${ctx.model.name}`} />
+          <KV k="Тариф" v={ctx.tariff.title + " · " + ctx.tariff.period} />
+          <KV k="Дата начала" v={new Date(ctx.startDate).toLocaleDateString("ru-RU")} />
+          <KV k="Стоимость" v={DATA.fmtMoney(ctx.tariff.price)} mono />
+          <KV k="Статус оплаты" v={ctx.paid ? <StatusPill tone="rent" size="sm">Оплачено</StatusPill> : <StatusPill tone="yellow" size="sm">При получении</StatusPill>} />
+        </div>
+        <button className="btn-primary w-full mt-5" onClick={onNext}>В личный кабинет</button>
+      </div>
+    </div>
+  );
+}
+
+// ===== К9 Cabinet (home) =====================================================
+function K9_Cabinet({ ctx, onAction }) {
+  const [tab, setTab] = useStateC("home");
+  return (
+    <div className="flex-1 flex flex-col min-h-0">
+      <div className="flex-1 overflow-y-auto">
+        {tab === "home"    && <CabHome ctx={ctx} onAction={onAction} setTab={setTab} />}
+        {tab === "rentals" && <CabRentals ctx={ctx} />}
+        {tab === "pay"     && <CabPay ctx={ctx} />}
+        {tab === "profile" && <CabProfile ctx={ctx} onAction={onAction} />}
+      </div>
+      <PhoneTabBar tab={tab} setTab={setTab} />
+    </div>
+  );
+}
+
+function CabHome({ ctx, onAction, setTab }) {
+  const [sign, setSign] = useStateC("idle"); // idle | sent | signed
+  const [code, setCode] = useStateC("");
+  const toast = useToast();
+  return (
+    <div className="">
+      <div className="px-4 pt-6 pb-4 bg-[var(--card)] border-b border-[var(--border)]">
+        <div className="text-[12px] text-[var(--text-2)]">Добрый день</div>
+        <div className="text-[20px] font-semibold leading-tight mt-0.5">{ctx.form?.fio || "Дмитрий Кравцов"}</div>
+      </div>
+
+      <div className="p-4 space-y-4">
+        <div>
+          <div className="text-[12px] uppercase tracking-wide text-[var(--text-3)] font-semibold mb-2">Текущая аренда</div>
+          <div className="card p-3.5">
+            <div className="flex items-center gap-3">
+              <div className="w-14 h-14"><BikePlaceholder aspect="1/1" small label="фото" /></div>
+              <div className="flex-1 min-w-0">
+                <div className="text-[14px] font-semibold leading-tight">{ctx.model.brand} {ctx.model.name}</div>
+                <div className="text-[12px] text-[var(--text-2)] mt-0.5 truncate">{ctx.warehouse.title}</div>
+                <div className="mt-1.5"><StatusPill tone="booking" size="sm">Бронь · до 26.05 12:00</StatusPill></div>
+              </div>
+            </div>
+
+            <div className="mt-3 pt-3 border-t border-[var(--border)]">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Ic.doc size={15} style={{ color: sign === "signed" ? "var(--status-rent)" : "var(--text-3)" }} />
+                  <div className="text-[13px] font-medium">Договор аренды</div>
+                </div>
+                {sign === "signed"
+                  ? <StatusPill tone="rent" size="sm">Подписан</StatusPill>
+                  : <span className="text-[11px] text-[var(--text-3)]">через ПОДПИСЛОН</span>}
+              </div>
+              {sign === "idle" && (
+                <button className="btn-ghost w-full mt-2 text-[13px]" onClick={() => { setSign("sent"); toast("Код для подписи отправлен по SMS"); }}>Подписать по SMS</button>
+              )}
+              {sign === "sent" && (
+                <div className="mt-2 flex gap-2">
+                  <input className="input input-sm flex-1 tnum" inputMode="numeric" maxLength={4} placeholder="Код из SMS"
+                         value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 4))} />
+                  <button className="btn-primary text-[13px] !py-2" disabled={code.length < 4}
+                          onClick={() => { setSign("signed"); toast("Договор подписан", { tone: "success" }); }}>Подтвердить</button>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button className="btn-ghost" onClick={() => onAction("extend")}>Продлить</button>
+              <button className="btn-ghost btn-danger" onClick={() => onAction("cancel")}>Отменить</button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div className="text-[12px] uppercase tracking-wide text-[var(--text-3)] font-semibold mb-2">Статус заявки</div>
+          <div className="card p-3.5">
+            <StatusTimeline />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <button className="card p-3.5 text-left flex flex-col items-start" onClick={() => setTab("rentals")}>
+            <Ic.list size={18} style={{ color: "var(--accent)" }} />
+            <div className="mt-2 text-[13px] font-semibold">История аренды</div>
+            <div className="text-[11px] text-[var(--text-3)]">4 завершённых</div>
+          </button>
+          <button className="card p-3.5 text-left flex flex-col items-start" onClick={() => setTab("pay")}>
+            <Ic.card size={18} style={{ color: "var(--accent)" }} />
+            <div className="mt-2 text-[13px] font-semibold">Чеки и платежи</div>
+            <div className="text-[11px] text-[var(--text-3)]">{DATA.fmtMoney(ctx.tariff.price)} · последний</div>
+          </button>
+          <div className="card p-3.5 text-left flex flex-col items-start">
+            <Ic.shield size={18} style={{ color: "var(--accent)" }} />
+            <div className="mt-2 text-[13px] font-semibold">Сервис</div>
+            <div className="text-[11px] text-[var(--text-3)]">Не требуется</div>
+          </div>
+          <button className="card p-3.5 text-left flex flex-col items-start" onClick={() => setTab("profile")}>
+            <Ic.user size={18} style={{ color: "var(--accent)" }} />
+            <div className="mt-2 text-[13px] font-semibold">Профиль</div>
+            <div className="text-[11px] text-[var(--text-3)]">Изменить контакты</div>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StatusTimeline() {
+  const steps = [
+    { k: "Заявка создана", done: true,  t: "сегодня 14:32" },
+    { k: "Одобрена менеджером", done: true, t: "сегодня 14:50" },
+    { k: "Оплата получена", done: true,  t: "сегодня 15:00" },
+    { k: "Бронь подтверждена", done: true,  t: "сегодня 15:02" },
+    { k: "Выдача ЭВ", done: false, t: "26.05 · 12:00" },
+  ];
+  return (
+    <div className="space-y-2.5">
+      {steps.map((s, i) => (
+        <div key={i} className="flex items-start gap-3">
+          <div className="w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5"
+               style={{ background: s.done ? "var(--status-rent-bg)" : "var(--bg-2)", color: s.done ? "var(--status-rent)" : "var(--text-3)" }}>
+            {s.done ? <Ic.check size={12} /> : <Ic.clock size={12} />}
+          </div>
+          <div className="flex-1">
+            <div className="text-[13px] font-medium">{s.k}</div>
+            <div className="text-[11px] text-[var(--text-3)]">{s.t}</div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function CabRentals({ ctx }) {
+  const items = [
+    { period: "26.05.2026 — продлевается", model: ctx.model.brand + " " + ctx.model.name, status: "booking", label: "Бронь" },
+    { period: "12.04.2026 — 26.04.2026", model: "Liming V8",   status: "neutral", label: "Завершена" },
+    { period: "02.03.2026 — 16.03.2026", model: "Zippy Z2",    status: "neutral", label: "Завершена" },
+    { period: "10.01.2026 — 17.01.2026", model: "Makaolin H6", status: "neutral", label: "Завершена" },
+    { period: "01.12.2025 — 08.12.2025", model: "Liming V6",   status: "cancel",  label: "Отменена" },
+  ];
+  return (
+    <div className="p-4">
+      <SectionHeader title="Аренды" subtitle="История ваших бронирований и поездок" />
+      <div className="space-y-2">
+        {items.map((it, i) => (
+          <div key={i} className="card p-3.5 flex items-center justify-between">
+            <div className="min-w-0">
+              <div className="text-[13px] font-semibold truncate">{it.model}</div>
+              <div className="text-[12px] text-[var(--text-2)] tnum">{it.period}</div>
+            </div>
+            <StatusPill tone={it.status} size="sm">{it.label}</StatusPill>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function CabPay({ ctx }) {
+  const items = [
+    { d: "сегодня 15:02", t: "Бронь · " + ctx.model.name, amt: ctx.tariff.price, m: ctx.paymentMethod || "СБП", st: "Оплачено" },
+    { d: "26.04 17:11",   t: "Аренда · Liming V8",       amt: 7500,             m: "Карта",    st: "Оплачено" },
+    { d: "16.03 12:40",   t: "Аренда · Zippy Z2",        amt: 7500,             m: "СБП",      st: "Оплачено" },
+    { d: "17.01 09:22",   t: "Аренда · Makaolin H6",     amt: 4000,             m: "Карта",    st: "Оплачено" },
+    { d: "12.01 19:30",   t: "Штраф · просрочка 1 сут.", amt: 700,              m: "СБП",      st: "Штраф"    },
+    { d: "10.01 15:30",   t: "Возврат (отмена брони)",   amt: -4000,            m: "Карта",    st: "Возврат"  },
+  ];
+  return (
+    <div className="p-4">
+      <SectionHeader title="Платежи и чеки" subtitle="Скачайте чек по любой операции" />
+      <div>
+        <div className="text-[12px] uppercase tracking-wide text-[var(--text-3)] font-semibold mb-2">Привязанные карты</div>
+        <div className="card p-3.5 flex items-center gap-3 mb-4">
+          <div className="w-10 h-7 rounded bg-gradient-to-br from-[var(--accent)] to-[var(--accent-2)]"></div>
+          <div className="flex-1">
+            <div className="text-[13px] font-semibold">МИР · •• 4419</div>
+            <div className="text-[11px] text-[var(--text-3)]">Основная · до 06/29</div>
+          </div>
+          <button className="text-[12px] text-[var(--accent)] font-medium">Изменить</button>
+        </div>
+        <button className="btn-ghost w-full mb-5"><Ic.plus size={14} /><span className="ml-2">Добавить карту</span></button>
+      </div>
+
+      <div className="text-[12px] uppercase tracking-wide text-[var(--text-3)] font-semibold mb-2">История платежей</div>
+      <div className="space-y-2">
+        {items.map((it, i) => (
+          <div key={i} className="card p-3.5 flex items-center justify-between">
+            <div className="min-w-0">
+              <div className="text-[13px] font-semibold truncate">{it.t}</div>
+              <div className="text-[11px] text-[var(--text-3)] tnum">{it.d} · {it.m}</div>
+            </div>
+            <div className="text-right">
+              <div className={"text-[13px] font-semibold tnum " + (it.amt < 0 ? "text-[var(--status-cancel)]" : "")}>
+                {it.amt < 0 ? "−" : ""}{DATA.fmtMoney(Math.abs(it.amt))}
+              </div>
+              <button className="text-[11px] text-[var(--accent)] mt-0.5">Чек</button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function CabProfile({ ctx, onAction }) {
+  return (
+    <div className="p-4">
+      <SectionHeader title="Профиль" subtitle="Редактировать можно телефон, email и банковские карты" />
+      <div className="flex items-center gap-3 mb-4">
+        <div className="avatar" style={{ width: 56, height: 56, fontSize: 18 }}>{(ctx.form?.fio || "ДК").slice(0, 1)}</div>
+        <div>
+          <div className="text-[15px] font-semibold">{ctx.form?.fio || "Дмитрий Кравцов"}</div>
+          <div className="text-[12px] text-[var(--text-2)]">Клиент с 12.01.2025</div>
+        </div>
+      </div>
+
+      <div className="text-[12px] uppercase tracking-wide text-[var(--text-3)] font-semibold mb-2">Контакты</div>
+      <div className="card mb-5">
+        <ProfRow k="Телефон" v={formatPhone(ctx.phone)} edit />
+        <ProfRow k="Email" v={ctx.form?.email || "—"} edit />
+        <ProfRow k="Город" v={ctx.form?.city || "Нижний Новгород"} />
+      </div>
+
+      <div className="text-[12px] uppercase tracking-wide text-[var(--text-3)] font-semibold mb-2">Паспорт</div>
+      <div className="card mb-5">
+        <ProfRow k="ФИО" v={ctx.form?.fio || "—"} />
+        <ProfRow k="Серия и номер" v={(ctx.form?.series || "—") + " " + (ctx.form?.number || "")} mono />
+        <ProfRow k="Дата рождения" v={ctx.form?.dob || "—"} mono />
+        <ProfRow k="Прописка" v={ctx.form?.reg || "—"} />
+      </div>
+
+      <div className="text-[12px] uppercase tracking-wide text-[var(--text-3)] font-semibold mb-2">Карты</div>
+      <div className="card mb-5">
+        <ProfRow k="МИР •• 4419" v="Основная" edit />
+      </div>
+
+      <button className="btn-ghost w-full" onClick={() => onAction("logout")}>Выйти</button>
+    </div>
+  );
+}
+
+function ProfRow({ k, v, edit, mono }) {
+  return (
+    <div className="card-row px-4 py-3 flex items-center justify-between">
+      <div className="text-[12px] text-[var(--text-2)]">{k}</div>
+      <div className={"text-[13px] " + (mono ? "font-mono tnum" : "")}>{v}</div>
+      {edit && <button className="text-[12px] text-[var(--accent)] font-medium ml-3">Изм.</button>}
+    </div>
+  );
+}
+
+// ===== К11 Extend ============================================================
+function K11_Extend({ ctx, onClose, onDone }) {
+  const tariffs = DATA.tariffs.filter((t) => ctx.warehouse.tariffs.includes(t.id));
+  const [tariffId, setTariffId] = useStateC(tariffs[0].id);
+  const sel = DATA.getTariff(tariffId);
+  const [paying, setPaying] = useStateC(false);
+
+  return (
+    <div className="flex-1 overflow-y-auto">
+      <PhoneHeader title="Продление аренды" onBack={onClose} />
+      <div className="p-4 space-y-4">
+        <div className="card p-3 flex items-center gap-3">
+          <div className="w-12 h-12"><BikePlaceholder aspect="1/1" small label="фото" /></div>
+          <div>
+            <div className="text-[13px] font-semibold">{ctx.model.brand} {ctx.model.name}</div>
+            <div className="text-[12px] text-[var(--text-2)]">Активная аренда · до 09.06.2026</div>
+          </div>
+        </div>
+
+        <div>
+          <div className="text-[12px] text-[var(--text-2)] mb-1.5">Продлить на</div>
+          <div className="space-y-2">
+            {tariffs.map((t) => {
+              const sel = tariffId === t.id;
+              return (
+                <button key={t.id} onClick={() => setTariffId(t.id)}
+                        className="card w-full text-left p-3 flex items-center justify-between"
+                        style={{ borderColor: sel ? "var(--accent)" : "var(--border)", background: sel ? "var(--accent-tint)" : "var(--card)" }}>
+                  <div>
+                    <div className="text-[14px] font-semibold">{t.title}</div>
+                    <div className="text-[12px] text-[var(--text-2)]">{t.period}</div>
+                  </div>
+                  <div className="text-[16px] font-semibold tnum">{DATA.fmtMoney(t.price)}</div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="card p-3 flex items-center justify-between bg-[var(--accent-tint)]" style={{ borderColor: "transparent" }}>
+          <div className="text-[13px] text-[var(--text-2)]">К доплате</div>
+          <div className="text-[18px] font-semibold tnum">{DATA.fmtMoney(sel.price)}</div>
+        </div>
+
+        <button className="btn-primary w-full" disabled={paying} onClick={() => { setPaying(true); setTimeout(onDone, 900); }}>
+          {paying ? "Обработка…" : "Продлить и оплатить"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+
+
+/* ===== telegram layer ===== */
+
+// Telegram WebApp integration layer. Degrades gracefully in a normal browser.
+const TG = (function () {
+  const wa = (window.Telegram && window.Telegram.WebApp) || null;
+  const inTG = !!(wa && typeof wa.initData === "string" && wa.platform && wa.platform !== "unknown");
+
+  let backCb = null;
+
+  function applyTheme() {
+    const scheme = (wa && wa.colorScheme) || "light";
+    document.documentElement.dataset.theme = scheme;
+    if (wa) {
+      const bg = scheme === "dark" ? "#0c0c0b" : "#f8f8f7";
+      try { wa.setBackgroundColor && wa.setBackgroundColor(bg); } catch (e) {}
+      try { wa.setHeaderColor && wa.setHeaderColor(bg); } catch (e) {}
+    }
+  }
+
+  function init() {
+    if (!wa) { document.documentElement.dataset.theme = "light"; return; }
+    try { wa.ready(); } catch (e) {}
+    try { wa.expand(); } catch (e) {}
+    applyTheme();
+    try { wa.onEvent && wa.onEvent("themeChanged", applyTheme); } catch (e) {}
+    // single stable BackButton handler -> mutable callback
+    try { wa.BackButton && wa.BackButton.onClick(function () { if (backCb) backCb(); }); } catch (e) {}
+    // light haptic on every button tap
+    document.addEventListener("click", function (e) {
+      if (e.target && e.target.closest && e.target.closest("button")) haptic("light");
+    }, true);
+  }
+
+  function setBack(cb) {
+    backCb = cb;
+    if (!wa || !wa.BackButton) return;
+    try { cb ? wa.BackButton.show() : wa.BackButton.hide(); } catch (e) {}
+  }
+  function hideBack() { setBack(null); }
+
+  function haptic(style) {
+    try { wa && wa.HapticFeedback && wa.HapticFeedback.impactOccurred(style || "light"); } catch (e) {}
+  }
+  function notify(type) {
+    try { wa && wa.HapticFeedback && wa.HapticFeedback.notificationOccurred(type || "success"); } catch (e) {}
+  }
+
+  function user() { return (wa && wa.initDataUnsafe && wa.initDataUnsafe.user) || null; }
+
+  function userName() {
+    const u = user();
+    if (!u) return "";
+    return [u.first_name, u.last_name].filter(Boolean).join(" ");
+  }
+
+  // Mock contact share: in a real bot the phone is delivered to the bot backend,
+  // not to the web app, so for the prototype we just confirm and prefill a demo number.
+  function requestContact(cb) {
+    haptic("medium");
+    if (wa && typeof wa.requestContact === "function") {
+      try { wa.requestContact(function (ok) { cb(ok); }); return; } catch (e) {}
+    }
+    cb(true);
+  }
+
+  function close() { try { wa && wa.close(); } catch (e) {} }
+
+  return { wa, inTG, init, setBack, hideBack, haptic, notify, user, userName, requestContact, applyTheme, close };
+})();
+window.TG = TG;
+
+
+/* ===== TMA app ===== */
+
+// ZippyBike TMA — app shell + router. Reuses the client screen components
+// (K2..K11) that are concatenated into the same script scope at build time.
+const { useState: useStateT, useEffect: useEffectT } = React;
+
+// --- К1 (форк под Telegram): приветствие по имени + подстановка номера из TG ---
+function TMA_Login({ onNext }) {
+  const [phone, setPhone] = useStateT("");
+  const formatted = formatPhone(phone);
+  const ok = phone.replace(/\D/g, "").length === 11;
+  const name = TG.userName();
+  const first = name ? name.split(" ")[0] : "";
+
+  function tgPhone() {
+    TG.requestContact(function () { setPhone("+79965634109"); TG.notify("success"); });
+  }
+
+  return (
+    <div className="flex-1 overflow-y-auto px-5 pt-10 pb-6 flex flex-col">
+      <div className="flex justify-center mb-8"><Logo size={24} /></div>
+      <h1 className="text-[22px] font-semibold leading-tight mb-2">{first ? "Здравствуйте, " + first + "!" : "Вход"}</h1>
+      <p className="text-[14px] text-[var(--text-2)] mb-7">Подтвердите номер телефона — пришлём код в SMS.</p>
+      <label className="text-[12px] text-[var(--text-2)] mb-1.5">Номер телефона</label>
+      <input className="input text-[16px]" inputMode="tel" placeholder="+7 (___) ___-__-__"
+             value={formatted} onChange={(e) => setPhone(e.target.value)} />
+      <button className="btn-ghost mt-2 text-[13px]" onClick={tgPhone}>Подставить номер из Telegram</button>
+      <button className="btn-primary mt-4" disabled={!ok} onClick={() => onNext(phone)}>Получить код</button>
+      <p className="text-[11px] text-[var(--text-3)] mt-4 text-center leading-relaxed">
+        Нажимая «Получить код», вы соглашаетесь с условиями оферты и обработкой персональных данных.
+      </p>
+      <div className="mt-auto pt-6 text-center text-[11px] text-[var(--text-3)]">© ZippyBike · Нижний Новгород · Казань</div>
+    </div>
+  );
+}
+
+function TMA_App() {
+  const [step, setStep] = useStateT("K1");
+  const [ctx, setCtx] = useStateT({});
+  const toast = useToast();
+
+  // Telegram BackButton per step (no-op in a normal browser)
+  useEffectT(() => {
+    const backMap = { K2: "K1", K3: "K2", K4: "K3", K5: "K4", K6: "K5", K6b: "K6", K7: "K6b", K11: "K9" };
+    const prev = backMap[step];
+    if (prev) TG.setBack(() => setStep(prev)); else TG.hideBack();
+  }, [step]);
+
+  // In Telegram we use the native BackButton, so suppress in-screen back arrows.
+  const ib = (fn) => (TG.inTG ? undefined : fn);
+
+  return (
+    <div className="tma-root flex flex-col" style={{ height: "100dvh", background: "var(--bg)" }}>
+      {step === "K1" && <TMA_Login onNext={(phone) => { setCtx({ ...ctx, phone }); setStep("K2"); }} />}
+      {step === "K2" && <K2_Code phone={ctx.phone} onNext={() => setStep("K3")} onBack={ib(() => setStep("K1"))} />}
+      {step === "K3" && <K3_Warehouse onPick={(w) => { setCtx({ ...ctx, warehouse: w }); setStep("K4"); }} onBack={ib(() => setStep("K2"))} />}
+      {step === "K4" && <K4_Models warehouse={ctx.warehouse} onPick={(m) => { setCtx({ ...ctx, model: m }); setStep("K5"); }} onBack={ib(() => setStep("K3"))} />}
+      {step === "K5" && <K5_Tariff warehouse={ctx.warehouse} model={ctx.model} onNext={(d) => { setCtx({ ...ctx, ...d }); setStep("K6"); }} onBack={ib(() => setStep("K4"))} />}
+      {step === "K6" && <K6_Form ctx={ctx} onNext={(form) => { setCtx({ ...ctx, form }); toast("Заявка отправлена менеджеру", { tone: "success" }); setStep("K6b"); }} onBack={ib(() => setStep("K5"))} />}
+      {step === "K6b" && <K6b_Review ctx={ctx} onApproved={() => {
+        if (ctx.payMode === "cash") { setCtx({ ...ctx, paid: false, paymentMethod: "При получении" }); setStep("K8"); }
+        else setStep("K7");
+      }} onBack={ib(() => setStep("K6"))} />}
+      {step === "K7" && <K7_Pay ctx={ctx} onNext={(p) => { setCtx({ ...ctx, ...p, paymentMethod: p.method === "sbp" ? "СБП" : "Карта" }); setStep("K8"); }} onBack={ib(() => setStep("K6b"))} />}
+      {step === "K8" && <K8_Booked ctx={ctx} onNext={() => setStep("K9")} />}
+      {step === "K9" && <K9_Cabinet ctx={ctx} onAction={(a) => {
+        if (a === "extend") setStep("K11");
+        if (a === "cancel") { toast("Бронь отменена"); setCtx({ phone: ctx.phone }); setStep("K3"); }
+        if (a === "logout") { setCtx({}); setStep("K1"); }
+      }} />}
+      {step === "K11" && <K11_Extend ctx={ctx} onClose={() => setStep("K9")} onDone={() => { toast("Аренда продлена на 14 дней", { tone: "success" }); setStep("K9"); }} />}
+    </div>
+  );
+}
+
+TG.init();
+ReactDOM.createRoot(document.getElementById("root")).render(
+  React.createElement(ToastProvider, null, React.createElement(TMA_App, null))
+);
+
+  </script>
+</body>
+</html>
